@@ -23,7 +23,7 @@ variable "prefix" {
 variable "k8s_version" {
   description = "Версия Kubernetes для мастера и нод"
   type        = string
-  default     = "1.31"
+  default     = "1.34"
 }
 
 variable "node_count" {

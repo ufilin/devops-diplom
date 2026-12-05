@@ -15,6 +15,13 @@ resource "yandex_resourcemanager_folder_iam_member" "terraform_editor" {
   member    = "serviceAccount:${yandex_iam_service_account.terraform.id}"
 }
 
+# Отдельно storage.admin: editor не даёт прав на versioning и lifecycle бакета.
+resource "yandex_resourcemanager_folder_iam_member" "terraform_storage_admin" {
+  folder_id = var.folder_id
+  role      = "storage.admin"
+  member    = "serviceAccount:${yandex_iam_service_account.terraform.id}"
+}
+
 resource "yandex_resourcemanager_folder_iam_member" "terraform_sa_user" {
   folder_id = var.folder_id
   role      = "iam.serviceAccounts.user"

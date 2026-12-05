@@ -6,8 +6,8 @@ resource "yandex_vpc_network" "main" {
 resource "yandex_vpc_subnet" "subnet" {
   for_each = {
     a = "10.10.1.0/24"
-    b = "10.10.2.0/24"
-    d = "10.10.3.0/24"
+    d = "10.10.2.0/24"
+    e = "10.10.3.0/24"
   }
 
   name           = "${var.prefix}-subnet-${each.key}"
