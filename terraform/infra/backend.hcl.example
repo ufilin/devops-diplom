@@ -1,0 +1,2 @@
+# Скопируйте в backend.hcl и подставьте имя бакета из вывода sa-bucket.
+bucket = "diplom-tfstate-ufilin"

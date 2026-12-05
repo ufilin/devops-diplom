@@ -1,0 +1,23 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+backend.hcl
+terraform.tfvars
+*.auto.tfvars
+
+# Ключи и доступы
+.env
+*.json
+!package.json
+sa-key*.json
+key.json
+kubeconfig
+.kube/
+*.pem
+
+# Прочее
+__pycache__/
+.DS_Store

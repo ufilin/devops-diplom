@@ -1,0 +1,63 @@
+name: app-ci
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+env:
+  REGISTRY: cr.yandex
+  IMAGE_NAME: app
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Тег образа
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          else
+            TAG="sha-${GITHUB_SHA::7}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "image=${{ env.REGISTRY }}/${{ secrets.YC_REGISTRY_ID }}/${{ env.IMAGE_NAME }}:${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Авторизация в Container Registry
+        run: |
+          echo '${{ secrets.YC_SA_JSON_KEY }}' > key.json
+          docker login --username json_key --password-stdin cr.yandex < key.json
+          rm -f key.json
+
+      - name: Сборка и пуш
+        run: |
+          docker build -t "${{ steps.meta.outputs.image }}" ./app
+          docker push "${{ steps.meta.outputs.image }}"
+
+  deploy:
+    needs: build-and-push
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Kubeconfig
+        run: |
+          mkdir -p "$HOME/.kube"
+          echo "${{ secrets.KUBE_CONFIG_B64 }}" | base64 -d > "$HOME/.kube/config"
+          chmod 600 "$HOME/.kube/config"
+
+      - name: Деплой
+        run: |
+          kubectl apply -f k8s/namespace.yaml
+          kubectl -n app set image deployment/app app="${{ needs.build-and-push.outputs.image }}"
+          kubectl -n app rollout status deployment/app --timeout=180s
+          kubectl -n app get pods -o wide
