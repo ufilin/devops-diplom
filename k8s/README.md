@@ -57,3 +57,14 @@ kubectl -n monitoring get servicemonitors
 | `incidents_created_total` | Сколько инцидентов создано по важности |
 | `incidents_open` | Сколько сейчас открыто |
 | `service_uptime_seconds` | Время работы процесса |
+
+## Дашборд приложения
+
+`grafana-dashboard.json` — готовый дашборд с метриками сервиса (RPS по эндпоинтам,
+p95 латентности, открытые инциденты, ошибки 5xx). Импорт:
+
+```bash
+curl -X POST -u admin:<пароль> -H 'Content-Type: application/json' \
+  -d "{\"dashboard\": $(cat k8s/grafana-dashboard.json), \"overwrite\": true}" \
+  http://<grafana-host>/api/dashboards/db
+```

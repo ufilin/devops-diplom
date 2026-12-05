@@ -72,6 +72,12 @@ resource "yandex_kubernetes_cluster" "main" {
   ]
 }
 
+# Ноды размещаем только в зонах, где хватает квоты на диск (a и d).
+# Зона e закрыта для увеличения квот, поэтому там живёт только мастер.
+locals {
+  node_subnets = { for k, s in yandex_vpc_subnet.subnet : k => s if k == "a" }
+}
+
 resource "yandex_kubernetes_node_group" "main" {
   cluster_id = yandex_kubernetes_cluster.main.id
   name       = "${var.prefix}-nodes"
@@ -82,7 +88,7 @@ resource "yandex_kubernetes_node_group" "main" {
 
     network_interface {
       nat        = true
-      subnet_ids = [for s in yandex_vpc_subnet.subnet : s.id]
+      subnet_ids = [for s in local.node_subnets : s.id]
     }
 
     resources {
@@ -113,7 +119,7 @@ resource "yandex_kubernetes_node_group" "main" {
 
   allocation_policy {
     dynamic "location" {
-      for_each = yandex_vpc_subnet.subnet
+      for_each = local.node_subnets
       content {
         zone = location.value.zone
       }
