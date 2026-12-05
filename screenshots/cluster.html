@@ -1,0 +1,26 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<style>
+ body { margin:0; padding:36px 40px; background:#0b1220; color:#e6edf7;
+        font-family:-apple-system,"Segoe UI",Arial,sans-serif; }
+ h1 { font-size:24px; margin:0 0 4px; }
+ .sub { color:#8da2c0; margin:0 0 26px; font-size:14px; }
+ h2 { font-size:15px; color:#9db8dd; margin:26px 0 10px; text-transform:uppercase; letter-spacing:.06em; }
+ table { border-collapse:collapse; width:100%; background:#131c2e; border:1px solid #24304a;
+          border-radius:8px; overflow:hidden; font-size:13px; }
+ th { text-align:left; padding:10px 14px; color:#8da2c0; font-size:11px; text-transform:uppercase;
+       letter-spacing:.05em; border-bottom:1px solid #24304a; }
+ td { padding:9px 14px; border-bottom:1px solid #1b2740; white-space:nowrap; }
+ tr:last-child td { border-bottom:none; }
+ .mono { font-family:ui-monospace,monospace; }
+ .card { background:#131c2e; border:1px solid #24304a; border-radius:8px; padding:14px 18px;
+          margin-bottom:8px; font-size:14px; }
+</style></head><body>
+<h1>Дипломный проект · состояние кластера</h1>
+<p class="sub">Yandex Cloud · Managed Kubernetes · Terraform</p>
+<div class="card mono">diplom-k8s · HEALTHY · RUNNING · cat1q4gc644ln7tmj46k · https://89.169.138.50</div>
+<div class="card mono">incident-api   LoadBalancer   10.96.205.227   89.169.129.150   80:31027/TCP   3h4m</div>
+<div class="card mono">{&quot;service&quot;:&quot;incident-api&quot;,&quot;version&quot;:&quot;v1.0.1&quot;,&quot;commit&quot;:&quot;5c96fc7&quot;,&quot;hostname&quot;:&quot;incident-api-8bc4d9cbb-5nn28&quot;,&quot;uptime_seconds&quot;:712.2,&quot;incidents_total&quot;:3}</div>
+<h2>Ноды</h2><table><thead><tr><th>NAME</th><th>STATUS</th><th>ROLES</th><th>AGE</th><th>VERSION</th><th>INTERNAL-IP</th><th>EXTERNAL-IP</th></tr></thead><tbody><tr><td>cl1ar5ln2airepvn42en-atog</td><td>Ready</td><td>&lt;none&gt;</td><td>3h18m</td><td>v1.34.1</td><td>10.10.1.25</td><td>89.169.147.2</td></tr><tr><td>cl1ar5ln2airepvn42en-ejok</td><td>Ready</td><td>&lt;none&gt;</td><td>3h18m</td><td>v1.34.1</td><td>10.10.1.37</td><td>89.169.136.192</td></tr><tr><td>cl1ar5ln2airepvn42en-itev</td><td>Ready</td><td>&lt;none&gt;</td><td>176m</td><td>v1.34.1</td><td>10.10.1.15</td><td>51.250.94.229</td></tr></tbody></table>
+<h2>Поды приложения</h2><table><thead><tr><th>NAME</th><th>READY</th><th>STATUS</th><th>RESTARTS</th><th>AGE</th><th>IP</th><th>NODE</th></tr></thead><tbody><tr><td>incident-api-8bc4d9cbb-5nn28</td><td>1/1</td><td>Running</td><td>0</td><td>11m</td><td>10.112.132.11</td><td>cl1ar5ln2airepvn42en-itev</td></tr><tr><td>incident-api-8bc4d9cbb-sq2zr</td><td>1/1</td><td>Running</td><td>0</td><td>11m</td><td>10.112.130.11</td><td>cl1ar5ln2airepvn42en-atog</td></tr></tbody></table>
+<h2>Мониторинг</h2><table><thead><tr><th>POD</th><th>READY</th><th>STATUS</th></tr></thead><tbody><tr><td>alertmanager-kube-prometheus-kube-prome-alertmanager-0</td><td>2/2</td><td>Running</td></tr><tr><td>kube-prometheus-grafana-79594f9c7d-q5q4c</td><td>3/3</td><td>Running</td></tr><tr><td>kube-prometheus-kube-prome-operator-764d7499f7-crcdc</td><td>1/1</td><td>Running</td></tr><tr><td>kube-prometheus-kube-state-metrics-7899f979f8-p9wk7</td><td>1/1</td><td>Running</td></tr><tr><td>kube-prometheus-prometheus-node-exporter-bhgfd</td><td>1/1</td><td>Running</td></tr><tr><td>kube-prometheus-prometheus-node-exporter-kqqzn</td><td>1/1</td><td>Running</td></tr><tr><td>kube-prometheus-prometheus-node-exporter-trfh5</td><td>1/1</td><td>Running</td></tr><tr><td>prometheus-kube-prometheus-kube-prome-prometheus-0</td><td>2/2</td><td>Running</td></tr></tbody></table>
+</body></html>
