@@ -1,13 +1,15 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: app
+  name: incident-api
   namespace: app
+  labels:
+    app: incident-api
 spec:
   type: LoadBalancer
   selector:
-    app: app
+    app: incident-api
   ports:
     - name: http
       port: 80
-      targetPort: 80
+      targetPort: http

@@ -1,15 +1,17 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: app
+  name: incident-api
   namespace: app
   labels:
-    app: app
+    app: incident-api
+    app.kubernetes.io/part-of: diplom
 spec:
   replicas: 2
+  revisionHistoryLimit: 3
   selector:
     matchLabels:
-      app: app
+      app: incident-api
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -18,31 +20,52 @@ spec:
   template:
     metadata:
       labels:
-        app: app
+        app: incident-api
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-        - name: app
-          # IMAGE_PLACEHOLDER заменяется в CI на cr.yandex/<registry_id>/app:<tag>
+        - name: api
+          # IMAGE_PLACEHOLDER заменяется в пайплайне: cr.yandex/<registry_id>/incident-api:<tag>
           image: IMAGE_PLACEHOLDER
           imagePullPolicy: IfNotPresent
           ports:
-            - containerPort: 80
+            - name: http
+              containerPort: 8000
+          env:
+            - name: APP_VERSION
+              value: "dev"
+            - name: GIT_COMMIT
+              value: "unknown"
+            - name: LOG_LEVEL
+              value: "INFO"
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
           resources:
             requests:
               cpu: 50m
-              memory: 64Mi
+              memory: 96Mi
             limits:
-              cpu: 200m
-              memory: 128Mi
-          readinessProbe:
-            httpGet:
-              path: /
-              port: 80
-            initialDelaySeconds: 3
-            periodSeconds: 5
-          livenessProbe:
-            httpGet:
-              path: /
-              port: 80
-            initialDelaySeconds: 10
-            periodSeconds: 10
+              cpu: 300m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

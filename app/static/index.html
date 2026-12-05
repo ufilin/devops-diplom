@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident API — дипломный проект</title>
+<style>
+  :root {
+    --bg: #0b1220; --panel: #131c2e; --line: #24304a; --text: #e6edf7;
+    --muted: #8da2c0; --critical: #ef4444; --major: #f59e0b;
+    --minor: #3b82f6; --info: #64748b; --ok: #22c55e;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font-family:-apple-system,"Segoe UI",Arial,sans-serif; padding:32px 20px 64px; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; }
+  h1 { margin:0 0 4px; font-size:26px; }
+  .sub { color:var(--muted); font-size:14px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:6px; font-size:12px;
+           background:#1b2a44; color:#9db8dd; margin-left:8px; }
+  .stats { display:flex; gap:12px; margin:24px 0; flex-wrap:wrap; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:10px;
+          padding:14px 18px; min-width:140px; }
+  .stat b { display:block; font-size:22px; }
+  .stat span { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; padding:12px 16px; color:var(--muted); font-weight:600;
+       font-size:12px; text-transform:uppercase; letter-spacing:.04em; border-bottom:1px solid var(--line); }
+  td { padding:12px 16px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+  .critical { background:rgba(239,68,68,.15); color:var(--critical); }
+  .major { background:rgba(245,158,11,.15); color:var(--major); }
+  .minor { background:rgba(59,130,246,.15); color:var(--minor); }
+  .info { background:rgba(100,116,139,.2); color:#a8b6c9; }
+  .status-open { color:var(--major); }
+  .status-resolved { color:var(--ok); }
+  form { display:grid; grid-template-columns: 1fr 160px 2fr 120px; gap:10px; margin:20px 0; }
+  input, select, button { font:inherit; padding:10px 12px; border-radius:8px;
+                          border:1px solid var(--line); background:#0f172a; color:var(--text); }
+  button { cursor:pointer; background:#1d4ed8; border-color:#1d4ed8; font-weight:600; }
+  button:hover { background:#2563eb; }
+  button.ghost { background:transparent; border-color:var(--line); font-weight:400; padding:4px 10px; font-size:12px; }
+  .row-actions { white-space:nowrap; }
+  footer { margin-top:28px; color:var(--muted); font-size:13px; }
+  .err { color:var(--critical); font-size:13px; margin:8px 0; min-height:18px; }
+  @media (max-width:760px) { form { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Incident API</h1>
+      <div class="sub">Сервис регистрации инцидентов · Yandex Cloud · Kubernetes</div>
+    </div>
+    <div class="sub" id="info">загрузка…</div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b id="s-open">—</b><span>открытых</span></div>
+    <div class="stat"><b id="s-critical">—</b><span>critical</span></div>
+    <div class="stat"><b id="s-total">—</b><span>всего</span></div>
+    <div class="stat"><b id="s-uptime">—</b><span>uptime</span></div>
+  </div>
+
+  <form id="create">
+    <input id="f-service" placeholder="сервис" required value="payments-api">
+    <select id="f-severity">
+      <option value="critical">critical</option>
+      <option value="major" selected>major</option>
+      <option value="minor">minor</option>
+      <option value="info">info</option>
+    </select>
+    <input id="f-summary" placeholder="что случилось" required value="Проверка деплоя из пайплайна">
+    <button type="submit">Зарегистрировать</button>
+  </form>
+  <div class="err" id="err"></div>
+
+  <div class="panel">
+    <table>
+      <thead>
+        <tr><th>Важность</th><th>Сервис</th><th>Описание</th><th>Статус</th><th>Создан</th><th></th></tr>
+      </thead>
+      <tbody id="rows"><tr><td colspan="6" class="sub">загрузка…</td></tr></tbody>
+    </table>
+  </div>
+
+  <footer>
+    Данные в памяти пода — перезапуск возвращает демо-набор.
+    Метрики: <a href="/metrics" style="color:#60a5fa">/metrics</a> ·
+    Документация API: <a href="/docs" style="color:#60a5fa">/docs</a>
+  </footer>
+</div>
+
+<script>
+const sevClass = s => ({critical:'critical', major:'major', minor:'minor', info:'info'}[s] || 'info');
+
+function esc(v) {
+  return String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function load() {
+  const [list, info] = await Promise.all([
+    fetch('/api/incidents').then(r => r.json()),
+    fetch('/api/info').then(r => r.json()),
+  ]);
+
+  document.getElementById('info').innerHTML =
+    `версия <b>${esc(info.version)}</b> · коммит <span class="badge">${esc(info.commit)}</span><br>` +
+    `под: ${esc(info.hostname)}`;
+
+  const open = list.filter(i => i.status === 'open').length;
+  document.getElementById('s-open').textContent = open;
+  document.getElementById('s-total').textContent = list.length;
+  document.getElementById('s-critical').textContent = list.filter(i => i.severity === 'critical').length;
+  document.getElementById('s-uptime').textContent = Math.round(info.uptime_seconds) + 'с';
+
+  document.getElementById('rows').innerHTML = list.map(i => `
+    <tr>
+      <td><span class="pill ${sevClass(i.severity)}">${esc(i.severity)}</span></td>
+      <td>${esc(i.service)}</td>
+      <td>${esc(i.summary)}</td>
+      <td class="status-${i.status}">${i.status === 'open' ? 'открыт' : 'закрыт'}</td>
+      <td class="sub">${esc(i.created_at.replace('T',' ').replace('+00:00',''))}</td>
+      <td class="row-actions">${i.status === 'open'
+        ? `<button class="ghost" data-id="${i.id}">закрыть</button>` : ''}</td>
+    </tr>`).join('') || '<tr><td colspan="6" class="sub">пусто</td></tr>';
+}
+
+document.getElementById('rows').addEventListener('click', async e => {
+  const id = e.target.dataset.id;
+  if (!id) return;
+  await fetch(`/api/incidents/${id}/resolve`, {method:'POST'});
+  load();
+});
+
+document.getElementById('create').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = document.getElementById('err');
+  err.textContent = '';
+  const body = {
+    service: document.getElementById('f-service').value,
+    severity: document.getElementById('f-severity').value,
+    summary: document.getElementById('f-summary').value,
+  };
+  const r = await fetch('/api/incidents', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+  });
+  if (!r.ok) { err.textContent = 'Ошибка: ' + r.status; return; }
+  load();
+});
+
+load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>

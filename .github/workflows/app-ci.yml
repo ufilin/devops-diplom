@@ -4,15 +4,36 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  pull_request:
+    paths: ['app/**', 'k8s/**']
 
 env:
   REGISTRY: cr.yandex
-  IMAGE_NAME: app
+  IMAGE_NAME: incident-api
 
 jobs:
-  build-and-push:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Установка зависимостей
+        run: pip install -r requirements-dev.txt
+      - name: Тесты
+        run: pytest -q
+
+  build:
+    needs: test
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
+      tag: ${{ steps.meta.outputs.tag }}
       image: ${{ steps.meta.outputs.image }}
     steps:
       - uses: actions/checkout@v4
@@ -36,18 +57,19 @@ jobs:
 
       - name: Сборка и пуш
         run: |
-          docker build -t "${{ steps.meta.outputs.image }}" ./app
+          docker build \
+            --build-arg APP_VERSION="${{ steps.meta.outputs.tag }}" \
+            -t "${{ steps.meta.outputs.image }}" ./app
           docker push "${{ steps.meta.outputs.image }}"
 
   deploy:
-    needs: build-and-push
+    needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: kubectl
-        uses: azure/setup-kubectl@v4
+      - uses: azure/setup-kubectl@v4
 
       - name: Kubeconfig
         run: |
@@ -58,6 +80,13 @@ jobs:
       - name: Деплой
         run: |
           kubectl apply -f k8s/namespace.yaml
-          kubectl -n app set image deployment/app app="${{ needs.build-and-push.outputs.image }}"
-          kubectl -n app rollout status deployment/app --timeout=180s
+          kubectl -n app apply -f k8s/deployment.yaml
+          kubectl -n app apply -f k8s/service.yaml
+          kubectl -n app apply -f k8s/hpa.yaml
+          kubectl -n app apply -f k8s/pdb.yaml
+          kubectl -n app set image deployment/incident-api api="${{ needs.build.outputs.image }}"
+          kubectl -n app set env deployment/incident-api \
+            APP_VERSION="${{ needs.build.outputs.tag }}" \
+            GIT_COMMIT="${GITHUB_SHA::7}"
+          kubectl -n app rollout status deployment/incident-api --timeout=180s
           kubectl -n app get pods -o wide

@@ -1,0 +1,20 @@
+# Требует установленного kube-prometheus-stack (CRD monitoring.coreos.com).
+# label release должен совпадать с именем helm-релиза: --install kube-prometheus ...
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: incident-api
+  namespace: monitoring
+  labels:
+    release: kube-prometheus
+spec:
+  namespaceSelector:
+    matchNames:
+      - app
+  selector:
+    matchLabels:
+      app: incident-api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

@@ -1,25 +1,28 @@
-# Kubernetes-манифесты
+# Kubernetes: приложение и мониторинг
 
-Порядок применения:
+## Применение манифестов
 
 ```bash
 kubectl apply -f namespace.yaml
-kubectl apply -f deployment.yaml
+kubectl apply -f deployment.yaml      # IMAGE_PLACEHOLDER заменить на реальный образ
 kubectl apply -f service.yaml
+kubectl apply -f hpa.yaml
+kubectl apply -f pdb.yaml
 ```
 
-`IMAGE_PLACEHOLDER` в `deployment.yaml` подставляется пайплайном при деплое.
-Если применяете вручную, замените на `cr.yandex/<registry_id>/app:<tag>`.
-
-Внешний IP сервиса (снаружи выдаётся 1–2 минуты):
+Вручную образ подставляется так:
 
 ```bash
-kubectl -n app get svc app
+kubectl -n app set image deployment/incident-api api=cr.yandex/<registry_id>/incident-api:v1
+```
+
+Внешний адрес приложения (выдаётся 1–2 минуты):
+
+```bash
+kubectl -n app get svc incident-api -w
 ```
 
 ## Мониторинг
-
-Ставится отдельно, чартами kube-prometheus-stack:
 
 ```bash
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
@@ -33,11 +36,24 @@ helm upgrade --install kube-prometheus prometheus-community/kube-prometheus-stac
   --set alertmanager.enabled=true
 ```
 
-После установки:
+Имя релиза (`kube-prometheus`) завязано на лейбл `release` в `servicemonitor.yaml` —
+если назовёте релиз иначе, поправьте лейбл.
 
 ```bash
-kubectl -n monitoring get svc kube-prometheus-grafana   # внешний адрес Grafana
-kubectl -n monitoring get pods                          # prometheus, alertmanager, node-exporter
+kubectl -n monitoring get svc kube-prometheus-grafana   # внешний адрес
+kubectl apply -f servicemonitor.yaml                    # после установки CRD
+kubectl -n monitoring get servicemonitors
 ```
 
-Логин Grafana: `admin` / пароль из `--set grafana.adminPassword`.
+Через пару минут в Grafana (Dashboards → Browse) появятся дашборды кластера,
+а в Explore по метрике `http_requests_total` — трафик приложения.
+
+## Полезные метрики приложения
+
+| Метрика | Что показывает |
+|---|---|
+| `http_requests_total` | RPS по методам, путям и кодам ответа |
+| `http_request_duration_seconds` | Латентность (гистограмма, p50/p95/p99) |
+| `incidents_created_total` | Сколько инцидентов создано по важности |
+| `incidents_open` | Сколько сейчас открыто |
+| `service_uptime_seconds` | Время работы процесса |
