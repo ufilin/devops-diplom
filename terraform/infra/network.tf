@@ -1,6 +1,6 @@
 resource "yandex_vpc_network" "main" {
   name        = "${var.prefix}-net"
-  description = "Сеть дипломного проекта"
+  description = "Сеть дипломного проекта (Yandex Cloud)"
 }
 
 resource "yandex_vpc_subnet" "subnet" {
