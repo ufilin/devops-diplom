@@ -223,6 +223,10 @@ terraform destroy -var="cloud_id=$YC_CLOUD_ID" -var="folder_id=$YC_FOLDER_ID"
 
 **Порядок важен:** сначала `terraform destroy`, потом уборка того, что создано руками.
 
+**Перед сносом отключите CI** (`Settings → Actions` или `gh workflow disable app-ci`).
+Иначе любой коммит в `main` пересоберёт образ и снова зальёт его в registry, и
+`destroy` не сможет удалить registry с сообщением «Registry is not empty».
+
 Статический IP создавался вне Terraform — его нужно удалить отдельно:
 
 ```bash
