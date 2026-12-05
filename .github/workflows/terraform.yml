@@ -9,30 +9,40 @@ on:
 
 env:
   TF_IN_AUTOMATION: true
-  YC_CLOUD_ID: ${{ secrets.YC_CLOUD_ID }}
-  YC_FOLDER_ID: ${{ secrets.YC_FOLDER_ID }}
-  YC_TOKEN: ${{ secrets.YC_TOKEN }}
+  TF_VAR_cloud_id: ${{ secrets.YC_CLOUD_ID }}
+  TF_VAR_folder_id: ${{ secrets.YC_FOLDER_ID }}
+  YC_SA_KEY_FILE: ${{ github.workspace }}/sa-key.json
   AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_ACCESS_KEY }}
   AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_SECRET_KEY }}
 
 jobs:
   plan:
+    if: env.TF_VAR_cloud_id != ''
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: terraform/infra
     steps:
       - uses: actions/checkout@v4
+
+      - name: Ключ сервисного аккаунта
+        run: |
+          echo '${{ secrets.YC_SA_JSON_KEY }}' > "$YC_SA_KEY_FILE"
+          chmod 600 "$YC_SA_KEY_FILE"
+
       - uses: hashicorp/setup-terraform@v3
-        if: env.YC_TOKEN != ''
         with:
           terraform_version: 1.12.2
+
       - name: fmt
         run: terraform fmt -check -recursive
+
       - name: init
         run: terraform init -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}"
+
       - name: validate
         run: terraform validate
+
       - name: plan
         run: terraform plan -input=false -no-color
 
@@ -45,11 +55,18 @@ jobs:
         working-directory: terraform/infra
     steps:
       - uses: actions/checkout@v4
+
+      - name: Ключ сервисного аккаунта
+        run: |
+          echo '${{ secrets.YC_SA_JSON_KEY }}' > "$YC_SA_KEY_FILE"
+          chmod 600 "$YC_SA_KEY_FILE"
+
       - uses: hashicorp/setup-terraform@v3
-        if: env.YC_TOKEN != ''
         with:
           terraform_version: 1.12.2
+
       - name: init
         run: terraform init -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}"
+
       - name: apply
         run: terraform apply -input=false -auto-approve -no-color
