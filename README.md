@@ -69,6 +69,11 @@ yc CLI → terraform/sa-bucket (SA + S3 backend)
 | CI/CD | GitHub Actions: тесты, сборка по коммиту, деплой по тегу `v*` |
 | Terraform в пайплайне | `.github/workflows/terraform.yml` — plan на PR, apply на main |
 
+## Документация
+
+- [`docs/RUNBOOK.md`](docs/RUNBOOK.md) — пошагово: поднять и снести проект с нуля, с объяснением каждого шага и списком грабель.
+- [`screenshots/`](screenshots/) — скриншоты для сдачи.
+
 ## Подготовка
 
 ```bash
