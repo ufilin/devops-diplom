@@ -37,7 +37,7 @@
   .info { background:rgba(100,116,139,.2); color:#a8b6c9; }
   .status-open { color:var(--major); }
   .status-resolved { color:var(--ok); }
-  form { display:grid; grid-template-columns: 1fr 160px 2fr 120px; gap:10px; margin:20px 0; }
+  form { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin:20px 0; }
   input, select, button { font:inherit; padding:10px 12px; border-radius:8px;
                           border:1px solid var(--line); background:#0f172a; color:var(--text); }
   button { cursor:pointer; background:#1d4ed8; border-color:#1d4ed8; font-weight:600; }
@@ -46,8 +46,6 @@
   .row-actions { white-space:nowrap; }
   footer { margin-top:28px; color:var(--muted); font-size:13px; }
   .err { color:var(--critical); font-size:13px; margin:8px 0; min-height:18px; }
-  @media (max-width:1100px) { form { grid-template-columns:1fr 1fr; } }
-  @media (max-width:640px) { form { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
