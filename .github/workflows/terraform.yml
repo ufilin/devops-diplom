@@ -17,26 +17,22 @@ env:
 
 jobs:
   plan:
+    if: env.YC_TOKEN != ''
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: terraform/infra
     steps:
       - uses: actions/checkout@v4
-
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.12.2
-
       - name: fmt
         run: terraform fmt -check -recursive
-
       - name: init
         run: terraform init -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}"
-
       - name: validate
         run: terraform validate
-
       - name: plan
         run: terraform plan -input=false -no-color
 
@@ -49,13 +45,10 @@ jobs:
         working-directory: terraform/infra
     steps:
       - uses: actions/checkout@v4
-
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.12.2
-
       - name: init
         run: terraform init -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}"
-
       - name: apply
         run: terraform apply -input=false -auto-approve -no-color

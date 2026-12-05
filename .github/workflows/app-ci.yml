@@ -10,6 +10,7 @@ on:
 env:
   REGISTRY: cr.yandex
   IMAGE_NAME: incident-api
+  YC_REGISTRY_ID: ${{ secrets.YC_REGISTRY_ID }}
 
 jobs:
   test:
@@ -30,7 +31,7 @@ jobs:
 
   build:
     needs: test
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && env.YC_REGISTRY_ID != ''
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
@@ -47,7 +48,7 @@ jobs:
             TAG="sha-${GITHUB_SHA::7}"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "image=${{ env.REGISTRY }}/${{ secrets.YC_REGISTRY_ID }}/${{ env.IMAGE_NAME }}:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "image=${REGISTRY}/${YC_REGISTRY_ID}/${IMAGE_NAME}:${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Авторизация в Container Registry
         run: |
@@ -59,12 +60,13 @@ jobs:
         run: |
           docker build \
             --build-arg APP_VERSION="${{ steps.meta.outputs.tag }}" \
+            --build-arg GIT_COMMIT="${GITHUB_SHA::7}" \
             -t "${{ steps.meta.outputs.image }}" ./app
           docker push "${{ steps.meta.outputs.image }}"
 
   deploy:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && env.YC_REGISTRY_ID != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
