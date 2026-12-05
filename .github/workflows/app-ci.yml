@@ -31,7 +31,7 @@ jobs:
 
   build:
     needs: test
-    if: github.event_name == 'push' && env.YC_REGISTRY_ID != ''
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
@@ -41,6 +41,7 @@ jobs:
 
       - name: Тег образа
         id: meta
+        if: env.YC_REGISTRY_ID != ''
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             TAG="${GITHUB_REF#refs/tags/}"
@@ -51,12 +52,14 @@ jobs:
           echo "image=${REGISTRY}/${YC_REGISTRY_ID}/${IMAGE_NAME}:${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Авторизация в Container Registry
+        if: env.YC_REGISTRY_ID != ''
         run: |
           echo '${{ secrets.YC_SA_JSON_KEY }}' > key.json
           docker login --username json_key --password-stdin cr.yandex < key.json
           rm -f key.json
 
       - name: Сборка и пуш
+        if: env.YC_REGISTRY_ID != ''
         run: |
           docker build \
             --build-arg APP_VERSION="${{ steps.meta.outputs.tag }}" \
@@ -66,20 +69,23 @@ jobs:
 
   deploy:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v') && env.YC_REGISTRY_ID != ''
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: azure/setup-kubectl@v4
+        if: env.YC_REGISTRY_ID != ''
 
       - name: Kubeconfig
+        if: env.YC_REGISTRY_ID != ''
         run: |
           mkdir -p "$HOME/.kube"
           echo "${{ secrets.KUBE_CONFIG_B64 }}" | base64 -d > "$HOME/.kube/config"
           chmod 600 "$HOME/.kube/config"
 
       - name: Деплой
+        if: env.YC_REGISTRY_ID != ''
         run: |
           kubectl apply -f k8s/namespace.yaml
           kubectl -n app apply -f k8s/deployment.yaml
