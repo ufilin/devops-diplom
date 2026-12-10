@@ -1,3 +1,4 @@
+# Три подсети по зонам: a, d, e. Ноды кластера живут только в зоне a.
 resource "yandex_vpc_network" "main" {
   name        = "${var.prefix}-net"
   description = "Diplom network in Yandex Cloud"
