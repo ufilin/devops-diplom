@@ -12,6 +12,7 @@ terraform.tfvars
 .env
 *.json
 !package.json
+!k8s/grafana-dashboard.json
 sa-key*.json
 key.json
 kubeconfig
