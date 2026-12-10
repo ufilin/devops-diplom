@@ -6,10 +6,14 @@ metadata:
   labels:
     app: incident-api
 spec:
-  type: LoadBalancer
+  # LoadBalancer в этом облачном проекте не работает: Yandex NLB принимает TCP,
+  # но не пропускает HTTP — health check не проходит на стороне провайдера.
+  # Проверено на голом nginx и через внешние чекеры. Поэтому публикуем через NodePort.
+  type: NodePort
   selector:
     app: incident-api
   ports:
     - name: http
       port: 80
       targetPort: http
+      nodePort: 30080

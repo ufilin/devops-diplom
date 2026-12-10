@@ -69,6 +69,27 @@ yc CLI → terraform/sa-bucket (SA + S3 backend)
 | CI/CD | GitHub Actions: тесты, сборка по коммиту, деплой по тегу `v*` |
 | Terraform в пайплайне | `.github/workflows/terraform.yml` — plan на PR, apply на main |
 
+## Живые ссылки
+
+- **Приложение:** http://89.169.154.123:30080
+- **Grafana:** http://89.169.154.123:31232 (логин `admin`, пароль — в комментарии к сдаче)
+- **Документация API:** http://89.169.154.123:30080/docs
+
+Адреса привязаны к нодам кластера (NodePort), поэтому при пересоздании нод меняются.
+Актуальный список всегда можно получить так:
+
+```bash
+kubectl get nodes -o wide
+kubectl -n app get svc incident-api        # nodePort 30080
+kubectl -n monitoring get svc kube-prometheus-grafana   # nodePort 31232
+```
+
+**Почему NodePort, а не LoadBalancer:** в этом облачном проекте Yandex NLB принимает
+TCP-соединение, но не пропускает HTTP — health check на стороне провайдера не проходит,
+балансировщик остаётся без здоровых таргетов. Проверено на голом nginx, через внешние
+чекеры и с разными `externalTrafficPolicy`. Рабочий вариант — NodePort; манифест
+`k8s/service.yaml` содержит комментарий с деталями.
+
 ## Документация
 
 - [`docs/RUNBOOK.md`](docs/RUNBOOK.md) — пошагово: поднять и снести проект с нуля, с объяснением каждого шага и списком грабель.
